@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EngiSim | 3D Engine & Powertrain Dynamics Simulator</title>
+  <meta name="description" content="EngiSim - Photorealistic 3D engine simulator with Single, Twin (Inline/V2), 3-Cyl, 4-Cyl (Inline/V4), 6-Cyl (Inline/V6/Flat-6), 8-Cyl (Inline/V8), 12-Cyl (Inline/V12), and 16-Cyl (Inline/V16/W16) engines. Realtime crank kinematics, 6-speed manual transmission, and realistic stall physics.">
+  
+  <!-- Modern Automotive Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="/src/style.css">
+
+  <!-- Local Offline Three.js & OrbitControls -->
+  <script src="/lib/three.min.js"></script>
+  <script src="/lib/OrbitControls.js"></script>
+</head>
+<body>
+  <div class="simulator-app" id="simulatorApp">
+    
+    <!-- Top Header Bar -->
+    <header class="app-header">
+      <div class="brand-zone">
+        <div class="brand-logo">
+          <span class="engine-badge" id="headerEngineBadge">EngiSim</span>
+          <div class="logo-text">
+            <h1 class="app-title">EngiSim</h1>
+            <span class="app-subtitle">REALTIME 3D KINEMATICS • 1 TO 16 CYLINDERS • 6-SPEED MANUAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engine Architecture Selector in Header -->
+      <div class="engine-selector-container">
+        <label for="engineTypeSelect" class="selector-label">SELECT ENGINE:</label>
+        <div class="select-wrapper">
+          <select id="engineTypeSelect" class="engine-select-dropdown" aria-label="Select Engine Architecture"></select>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="action-btn" id="btnSoundToggle" title="Toggle Engine Audio">
+          <span class="sound-icon">🔊</span> SOUND
+        </button>
+        <button class="action-btn" id="btnHandbrake" title="Toggle Handbrake (Key: H)">
+          <span class="btn-icon">🅿️</span> HANDBRAKE
+        </button>
+        <button class="action-btn" id="btnResetDyno" title="Reset Simulator State">
+          <span class="btn-icon">🔄</span> RESET
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="viewport-workspace">
+      
+      <!-- 3D Engine Viewport Container -->
+      <div class="engine-viewport-container" id="engineCanvasContainer">
+        
+        <!-- Floating 3D Control Bar -->
+        <div class="viewport-overlay-dock">
+          <!-- View Modes -->
+          <div class="dock-group">
+            <span class="dock-label">ENGINE VIEW</span>
+            <div class="dock-buttons">
+              <button class="view-mode-btn active" data-mode="cutaway" id="viewCutaway">Cutaway Block</button>
+              <button class="view-mode-btn" data-mode="xray" id="viewXray">X-Ray Combustion</button>
+              <button class="view-mode-btn" data-mode="skeleton" id="viewSkeleton">Internals Only</button>
+              <button class="view-mode-btn" data-mode="solid" id="viewSolid">Solid Machined</button>
+            </div>
+          </div>
+
+          <!-- Camera Presets -->
+          <div class="dock-group">
+            <span class="dock-label">CAMERA PRESETS</span>
+            <div class="dock-buttons">
+              <button class="camera-preset-btn" data-preset="perspective" id="camPerspective">3/4 Dyno</button>
+              <button class="camera-preset-btn" data-preset="side" id="camSide">Cylinder Bank</button>
+              <button class="camera-preset-btn" data-preset="top" id="camTop">DOHC Cams</button>
+              <button class="camera-preset-btn" data-preset="front" id="camFront">Crank Axis</button>
+              <button class="camera-preset-btn" data-preset="clutch" id="camClutch">Clutch & Gearbox</button>
+              <button class="camera-preset-btn" data-preset="drivetrain" id="camDrivetrain">Diff & Wheels</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engine Blueprint & Specifications Overlay Card -->
+        <div class="blueprint-card" id="blueprintCard">
+          <div class="blueprint-header">
+            <span class="blueprint-badge">SPEC SHEET</span>
+            <h2 class="blueprint-title" id="engineSpecTitle">SIX CYLINDER - INLINE (120° I-6)</h2>
+            <span class="blueprint-sub" id="engineSpecSub">6 Cylinder • 3.0L • 380 HP / 450 Nm</span>
+          </div>
+
+          <div class="blueprint-grid">
+            <div class="spec-cell">
+              <span class="spec-k">CYLINDERS</span>
+              <span class="spec-v" id="specCylinders">6</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-k">DISPLACEMENT</span>
+              <span class="spec-v" id="specDisplacement">3.0L</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-k">LAYOUT</span>
+              <span class="spec-v" id="specLayout">INLINE (0°)</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-k">REDLINE</span>
+              <span class="spec-v highlight-red" id="specRedline">7200 RPM</span>
+            </div>
+            <div class="spec-cell span-2">
+              <span class="spec-k">FIRING ORDER</span>
+              <span class="spec-v highlight-cyan" id="specFiringOrder">1 - 5 - 3 - 6 - 2 - 4</span>
+            </div>
+          </div>
+
+          <p class="blueprint-desc" id="specDescription">The golden standard of internal combustion balance.</p>
+        </div>
+
+        <!-- 3D Navigation Hint -->
+        <div class="viewport-tip">
+          <span>🖱️ Left Click + Drag: Orbit • Right Click: Pan • Scroll: Zoom</span>
+        </div>
+      </div>
+
+      <!-- Right/Upper Instrument Cluster & Telemetry -->
+      <section class="instrument-cluster-panel" aria-label="Analog Instrument Cluster">
+        
+        <!-- Live Dyno Telemetry Cards -->
+        <div class="telemetry-bar">
+          <div class="telemetry-card">
+            <span class="card-label">POWER</span>
+            <div class="card-val-wrap"><span class="card-val" id="hudHp">0</span> <span class="card-unit">HP</span></div>
+          </div>
+          <div class="telemetry-card">
+            <span class="card-label">TORQUE</span>
+            <div class="card-val-wrap"><span class="card-val" id="hudTorque">0</span> <span class="card-unit">Nm</span></div>
+          </div>
+          <div class="telemetry-card">
+            <span class="card-label">CLUTCH LOCK</span>
+            <div class="card-val-wrap"><span class="card-val" id="hudClutch">100%</span></div>
+          </div>
+          <div class="telemetry-card">
+            <span class="card-label">GEAR RATIO</span>
+            <div class="card-val-wrap"><span class="card-val" id="hudGearRatio">---</span></div>
+          </div>
+        </div>
+
+        <!-- Dual Analog Gauges -->
+        <div class="gauges-container">
+          <!-- Tachometer (RPM) -->
+          <div class="gauge-column">
+            <div class="gauge-box" id="tachometerContainer"></div>
+          </div>
+
+          <!-- Center Dashboard Indicators & Warning Lights -->
+          <div class="cluster-center-console">
+            <!-- Warning Icons -->
+            <div class="warning-lights-grid">
+              <div class="warn-indicator" id="warnStall" title="Engine Stalled">
+                <span class="warn-icon">⚠️</span>
+                <span class="warn-text">STALL</span>
+              </div>
+              <div class="warn-indicator active" id="warnBattery" title="Battery / Alternator">
+                <span class="warn-icon">🔋</span>
+                <span class="warn-text">BATT</span>
+              </div>
+              <div class="warn-indicator active" id="warnOil" title="Low Oil Pressure">
+                <span class="warn-icon">🛢️</span>
+                <span class="warn-text">OIL</span>
+              </div>
+              <div class="warn-indicator" id="warnHandbrake" title="Handbrake Engaged">
+                <span class="warn-icon">🅿️</span>
+                <span class="warn-text">PARK</span>
+              </div>
+            </div>
+
+            <!-- Clutch Bite Point Meter -->
+            <div class="clutch-bite-meter">
+              <div class="meter-header">
+                <span>CLUTCH BITE ZONE</span>
+                <span class="bite-hint">ENGAGED</span>
+              </div>
+              <div class="bite-track">
+                <div class="bite-zone-marker"></div>
+                <div class="bite-fill" id="clutchBiteBar"></div>
+              </div>
+            </div>
+
+            <!-- Stalling Warning Alert Banner -->
+            <div class="stall-alert-banner" id="stallBanner">
+              <span class="stall-icon">💥</span>
+              <div class="stall-content">
+                <strong class="stall-title">ENGINE STALLED!</strong>
+                <span class="stall-msg">Clutch released at low RPM with high load</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Speedometer (km/h) -->
+          <div class="gauge-column">
+            <div class="gauge-box" id="speedometerContainer"></div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Bottom Controls & Cockpit Controls Bar -->
+    <footer class="cockpit-footer">
+      
+      <!-- Left: Pedals Controls -->
+      <div class="cockpit-pedals-group">
+        <span class="group-title">PEDAL CONTROLS (HOLD OR PRESS KEYS)</span>
+        <div class="pedals-row">
+          
+          <!-- Clutch Pedal -->
+          <div class="pedal-unit" id="pedalClutch">
+            <div class="pedal-depth-track"><div class="pedal-depth-fill clutch-fill"></div></div>
+            <div class="pedal-arm">
+              <div class="pedal-plate clutch-plate">
+                <span class="pedal-letter">C</span>
+                <span class="pedal-name">CLUTCH</span>
+              </div>
+            </div>
+            <div class="pedal-key-hint"><kbd>SHIFT</kbd> / <kbd>SPACE</kbd></div>
+          </div>
+
+          <!-- Brake Pedal -->
+          <div class="pedal-unit" id="pedalBrake">
+            <div class="pedal-depth-track"><div class="pedal-depth-fill brake-fill"></div></div>
+            <div class="pedal-arm">
+              <div class="pedal-plate brake-plate">
+                <span class="pedal-letter">B</span>
+                <span class="pedal-name">BRAKE</span>
+              </div>
+            </div>
+            <div class="pedal-key-hint"><kbd>S</kbd> / <kbd>↓</kbd></div>
+          </div>
+
+          <!-- Accelerator (Gas) Pedal -->
+          <div class="pedal-unit" id="pedalGas">
+            <div class="pedal-depth-track"><div class="pedal-depth-fill gas-fill"></div></div>
+            <div class="pedal-arm">
+              <div class="pedal-plate gas-plate">
+                <span class="pedal-letter">G</span>
+                <span class="pedal-name">GAS</span>
+              </div>
+            </div>
+            <div class="pedal-key-hint"><kbd>W</kbd> / <kbd>↑</kbd></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Center: Push-to-Start Button & Instructions -->
+      <div class="cockpit-center-group">
+        <button class="engine-start-btn" id="btnStartStop" title="Start / Stop Engine (Key: Enter or I)">
+          <div class="start-btn-ring"></div>
+          <div class="start-btn-core">
+            <span class="start-label">ENGINE</span>
+            <span class="start-status">START</span>
+          </div>
+        </button>
+
+        <div class="start-guide">
+          <span class="guide-title">HOW TO DRIVE:</span>
+          <p class="guide-text">1. Press <kbd>START</kbd> to crank engine.</p>
+          <p class="guide-text">2. Hold <kbd>SHIFT</kbd> (Clutch) & click <kbd>1</kbd> (1st Gear).</p>
+          <p class="guide-text">3. Add throttle with <kbd>W</kbd> and <strong>slowly release clutch</strong> to prevent stalling!</p>
+        </div>
+      </div>
+
+      <!-- Right: 6-Speed Gated Manual Shifter -->
+      <div class="cockpit-shifter-group">
+        <span class="group-title">6-SPEED MANUAL TRANSMISSION</span>
+        
+        <div class="h-shifter-plate" id="shifterPlate">
+          <svg class="gate-svg" viewBox="0 0 180 130">
+            <line x1="22" y1="65" x2="158" y2="65" stroke="#3a4454" stroke-width="8" stroke-linecap="round"/>
+            <line x1="22" y1="20" x2="22" y2="65" stroke="#3a4454" stroke-width="8" stroke-linecap="round"/>
+            <line x1="62" y1="20" x2="62" y2="110" stroke="#3a4454" stroke-width="8" stroke-linecap="round"/>
+            <line x1="118" y1="20" x2="118" y2="110" stroke="#3a4454" stroke-width="8" stroke-linecap="round"/>
+            <line x1="158" y1="20" x2="158" y2="110" stroke="#3a4454" stroke-width="8" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Interactive Gear Slots -->
+          <div class="shifter-slot slot-r" data-gear="R"><span class="slot-text">R</span></div>
+          <div class="shifter-slot slot-n" data-gear="N"><span class="slot-text">N</span></div>
+          <div class="shifter-slot slot-1" data-gear="1"><span class="slot-text">1</span></div>
+          <div class="shifter-slot slot-2" data-gear="2"><span class="slot-text">2</span></div>
+          <div class="shifter-slot slot-3" data-gear="3"><span class="slot-text">3</span></div>
+          <div class="shifter-slot slot-4" data-gear="4"><span class="slot-text">4</span></div>
+          <div class="shifter-slot slot-5" data-gear="5"><span class="slot-text">5</span></div>
+          <div class="shifter-slot slot-6" data-gear="6"><span class="slot-text">6</span></div>
+
+          <!-- Chrome Shift Knob -->
+          <div class="shifter-knob" id="shifterKnob">
+            <div class="knob-cap">
+              <span class="knob-dot"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="shifter-key-hint">
+          <span>Keys: <kbd>1</kbd>-<kbd>6</kbd>, <kbd>N</kbd>, <kbd>R</kbd> • Sequential: <kbd>Q</kbd> / <kbd>E</kbd></span>
+        </div>
+      </div>
+
+    </footer>
+
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
